@@ -95,6 +95,7 @@ print("----------------\n")
 # =================================================
 
 sleep_with_stop(3)
+play_bool = 0
 
 while not stop_event.is_set():
     try:
@@ -110,28 +111,31 @@ while not stop_event.is_set():
             print("完成了！准备退出...")
             # 鼠标移动到该位置并点击
             while True:  # 这里可以加个循环，确保点击成功了（比如有个弹窗挡住了，点了没反应）
-                if button_exit is not None:
+                if button_exit is not None and play_bool == 1:
                     pyautogui.click(button_exit)
+                    play_bool = 0
                     break
                 else:
                     print("未找到退出按钮，尝试其他操作...")
             print("退出完成，休息 10 秒...")
-            sleep_with_stop(10)
+            sleep_with_stop(3)
             
         elif button_learncontent is not None:
             print("切换至学习内容目录...")
             pyautogui.click(button_learncontent)
-            sleep_with_stop(10)
+            sleep_with_stop(3)
             while True:
+                button_class = locate_center_opencv('d:\\code\\yuketangjiaoben\\class_button.png', confidence=0.5)
+                button_classtwo = locate_center_opencv('d:\\code\\yuketangjiaoben\\button_classtwo.png', confidence=0.5)
                 if button_class is not None:
                     print("准备点击课程...")
                     pyautogui.click(button_class)
-                    sleep_with_stop(10)
+                    sleep_with_stop(3)
                     break
                 elif button_classtwo is not None:
                     print("准备点击课程...")
                     pyautogui.click(button_classtwo)
-                    sleep_with_stop(10)
+                    sleep_with_stop(3)
                     break
                 else:
                     print("当前屏幕内没有未完成的课程，通过滚动鼠标查找...")
@@ -140,15 +144,16 @@ while not stop_event.is_set():
                     pyautogui.scroll(-500)  # 负数表示向下滚动
                     sleep_with_stop(2)
 
-        elif button_play is not None:
+        elif button_play is not None and play_bool == 0:
             print("准备点击播放按钮...")
             pyautogui.click(button_play)
-            sleep_with_stop(10)
+            sleep_with_stop(3)
+            play_bool = 1
 
         else:
-            print(f"[{time.strftime('%H:%M:%S')}] 扫描完成，未发现目标按钮，尝试微调滚动查找...")
-            pyautogui.moveTo(screen_w * 0.7, screen_h * 0.5)
-            pyautogui.scroll(-300)
+            print(f"[{time.strftime('%H:%M:%S')}] 扫描完成，未发现目标按钮")
+            # pyautogui.moveTo(screen_w * 0.7, screen_h * 0.5)
+            # pyautogui.scroll(-300)
             sleep_with_stop(2)
 
     except Exception as e:
