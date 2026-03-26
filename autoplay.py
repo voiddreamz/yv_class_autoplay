@@ -7,23 +7,24 @@ import os
 import cv2
 import numpy as np
 
+
 def locate_center_opencv(template_path, confidence=0.8):
     try:
         # 获取屏幕截图并转换格式
         screen = pyautogui.screenshot()
         screen_arr = np.array(screen)
         screen_gray = cv2.cvtColor(screen_arr, cv2.COLOR_RGB2GRAY)
-        
+
         # 读取并在需要时灰度化模板图
         template = cv2.imread(template_path, cv2.IMREAD_GRAYSCALE)
         if template is None:
             return None
-            
+
         h, w = template.shape
         # 使用OpenCV进行模板匹配
         res = cv2.matchTemplate(screen_gray, template, cv2.TM_CCOEFF_NORMED)
         min_val, max_val, min_loc, max_loc = cv2.minMaxLoc(res)
-        
+
         if max_val >= confidence:
             center_x = max_loc[0] + w // 2
             center_y = max_loc[1] + h // 2
@@ -32,6 +33,7 @@ def locate_center_opencv(template_path, confidence=0.8):
     except Exception as e:
         print(f"OpenCV图像匹配报错: {e}")
         return None
+
 
 keyboard = None
 if importlib.util.find_spec("keyboard") is not None:
@@ -42,10 +44,26 @@ pyautogui.FAILSAFE = True
 
 stop_event = threading.Event()
 
+# 获取脚本所在目录，用于构建图片相对路径
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# 图片文件名常量
+IMG_NEXT = "next.png"
+IMG_EXIT = "exit.png"
+IMG_LEARN_CONTENT = "learn_content.png"
+IMG_CLASS_1 = "class_1.png"
+IMG_CLASS_2 = "class_2.png"
+IMG_PLAY = "play.png"
+
+
+def get_image_path(filename):
+    """获取图片的绝对路径"""
+    return os.path.join(SCRIPT_DIR, filename)
+
 
 def request_exit():
     if not stop_event.is_set():
-        print("检测到 Esc，正在退出脚本...")
+        print("检测到 Ctrl+Shift+X，正在退出脚本...")
     stop_event.set()
 
 
@@ -58,12 +76,13 @@ def sleep_with_stop(seconds, interval=0.2):
         remaining = end_time - time.time()
         time.sleep(min(interval, max(0, remaining)))
 
+
 print("脚本启动！3秒后开始扫描屏幕...")
 if keyboard is not None:
-    keyboard.add_hotkey("esc", request_exit)
-    print("热键已启用：按 Esc 可随时退出脚本。")
+    keyboard.add_hotkey("ctrl+shift+x", request_exit)
+    print("热键已启用：按 Ctrl+Shift+X 可随时退出脚本。")
 else:
-    print("未安装 keyboard 库，Esc 热键不可用。可执行：pip install keyboard")
+    print("未安装 keyboard 库，热键不可用。可执行：pip install keyboard")
 
 # ======= 增加：文件检测与 PyAutoGUI 状态自检 =======
 print("\n--- 系统自检 ---")
@@ -71,24 +90,27 @@ screen_w, screen_h = pyautogui.size()
 print(f"1. PyAutoGUI 运行正常，当前屏幕分辨率: {screen_w} x {screen_h}")
 
 image_files = [
-    'd:\\code\\yuketangjiaoben\\next_button.png',
-    'd:\\code\\yuketangjiaoben\\button_exit.png',
-    'd:\\code\\yuketangjiaoben\\button_learncontent.png',
-    'd:\\code\\yuketangjiaoben\\class_button.png',
-    'd:\\code\\yuketangjiaoben\\button_play.png',
-    'd:\\code\\yuketangjiaoben\\button_classtwo.png'
+    IMG_NEXT,
+    IMG_EXIT,
+    IMG_LEARN_CONTENT,
+    IMG_CLASS_1,
+    IMG_CLASS_2,
+    IMG_PLAY,
 ]
 missing_files = []
 print("2. 检查图片文件是否导入成功：")
 for img in image_files:
-    if os.path.exists(img):
+    img_path = get_image_path(img)
+    if os.path.exists(img_path):
         print(f"  [成功] 找到文件: {img}")
     else:
         print(f"  [失败] 找不到文件: {img}")
         missing_files.append(img)
 
 if missing_files:
-    print(f"⚠️ 警告：缺少上述 {len(missing_files)} 个图片文件，脚本可能无法找到这些按钮！")
+    print(
+        f"⚠️ 警告：缺少上述 {len(missing_files)} 个图片文件，脚本可能无法找到这些按钮！"
+    )
 else:
     print("✅ 所有图片文件均已就绪。")
 print("----------------\n")
@@ -100,17 +122,20 @@ play_bool = 0
 while not stop_event.is_set():
     try:
         print(f"\n[{time.strftime('%H:%M:%S')}] 开始新一轮屏幕扫描...")
-        # 改用 OpenCV 的图像识别函数替换原来的 pyautogui.locateCenterOnScreen
-        button_down = locate_center_opencv('d:\\code\\yuketangjiaoben\\next_button.png', confidence=0.9)
-        button_exit = locate_center_opencv('d:\\code\\yuketangjiaoben\\button_exit.png', confidence=0.5)
-        button_learncontent = locate_center_opencv('d:\\code\\yuketangjiaoben\\button_learncontent.png', confidence=0.5)
-        button_class = locate_center_opencv('d:\\code\\yuketangjiaoben\\class_button.png', confidence=0.5)
-        button_play = locate_center_opencv('d:\\code\\yuketangjiaoben\\button_play.png', confidence=0.9)
-        button_classtwo = locate_center_opencv('d:\\code\\yuketangjiaoben\\button_classtwo.png', confidence=0.5)
-        if button_down is not None:
+        button_next = locate_center_opencv(get_image_path(IMG_NEXT), confidence=0.9)
+        button_exit = locate_center_opencv(get_image_path(IMG_EXIT), confidence=0.5)
+        button_learncontent = locate_center_opencv(
+            get_image_path(IMG_LEARN_CONTENT), confidence=0.5
+        )
+        button_class = locate_center_opencv(get_image_path(IMG_CLASS_1), confidence=0.5)
+        button_play = locate_center_opencv(get_image_path(IMG_PLAY), confidence=0.9)
+        button_classtwo = locate_center_opencv(
+            get_image_path(IMG_CLASS_2), confidence=0.5
+        )
+
+        if button_next is not None:
             print("完成了！准备退出...")
-            # 鼠标移动到该位置并点击
-            while True:  # 这里可以加个循环，确保点击成功了（比如有个弹窗挡住了，点了没反应）
+            while True:
                 if button_exit is not None and play_bool == 1:
                     pyautogui.click(button_exit)
                     play_bool = 0
@@ -119,14 +144,18 @@ while not stop_event.is_set():
                     print("未找到退出按钮，尝试其他操作...")
             print("退出完成，休息 10 秒...")
             sleep_with_stop(3)
-            
+
         elif button_learncontent is not None:
             print("切换至学习内容目录...")
             pyautogui.click(button_learncontent)
             sleep_with_stop(3)
             while True:
-                button_class = locate_center_opencv('d:\\code\\yuketangjiaoben\\class_button.png', confidence=0.5)
-                button_classtwo = locate_center_opencv('d:\\code\\yuketangjiaoben\\button_classtwo.png', confidence=0.5)
+                button_class = locate_center_opencv(
+                    get_image_path(IMG_CLASS_1), confidence=0.5
+                )
+                button_classtwo = locate_center_opencv(
+                    get_image_path(IMG_CLASS_2), confidence=0.5
+                )
                 if button_class is not None:
                     print("准备点击课程...")
                     pyautogui.click(button_class)
@@ -157,7 +186,9 @@ while not stop_event.is_set():
             sleep_with_stop(2)
 
     except Exception as e:
-        print(f"[{time.strftime('%H:%M:%S')}] 发生错误或未找到: {type(e).__name__} - {e}")
+        print(
+            f"[{time.strftime('%H:%M:%S')}] 发生错误或未找到: {type(e).__name__} - {e}"
+        )
         sleep_with_stop(2)
 
 if keyboard is not None:
